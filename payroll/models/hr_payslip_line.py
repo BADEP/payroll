@@ -27,10 +27,8 @@ class HrPayslipLine(models.Model):
         store=True,
     )
     salary_rule_id = fields.Many2one("hr.salary.rule", string="Rule", required=True)
-    employee_id = fields.Many2one("hr.employee", string="Employee", required=True)
-    contract_id = fields.Many2one(
-        "hr.version", string="Contract", required=True, index=True
-    )
+    employee_id = fields.Many2one("hr.employee", required=True)
+    contract_id = fields.Many2one("hr.version", required=True, index=True)
     rate = fields.Float(string="Rate (%)", digits="Payroll Rate", default=100.0)
     amount = fields.Float(digits="Payroll")
     quantity = fields.Float(digits="Payroll", default=1.0)
@@ -47,7 +45,7 @@ class HrPayslipLine(models.Model):
         self.allow_edit_payslip_lines = (
             self.env["ir.config_parameter"]
             .sudo()
-            .get_param("payroll.allow_edit_payslip_lines")
+            .get_bool("payroll.allow_edit_payslip_lines")
         )
 
     @api.depends("parent_rule_id", "contract_id", "slip_id")

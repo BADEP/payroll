@@ -15,7 +15,7 @@
     ],
     "data": [
         "security/hr_payroll_security.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "data/hr_payroll_sequence.xml",
         "data/hr_payroll_data.xml",
         "wizard/hr_payroll_contribution_register_report_views.xml",

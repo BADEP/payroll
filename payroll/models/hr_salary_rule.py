@@ -27,7 +27,7 @@ class HrSalaryRule(models.Model):
         "1€ per worked day can have its quantity defined in expression "
         "like worked_days.WORK100.number_of_days.",
     )
-    category_id = fields.Many2one("hr.salary.rule.category", string="Category")
+    category_id = fields.Many2one("hr.salary.rule.category")
     active = fields.Boolean(
         default=True,
         help="If the active field is set to false, it will allow you to hide"
@@ -43,7 +43,6 @@ class HrSalaryRule(models.Model):
     )
     company_id = fields.Many2one(
         "res.company",
-        string="Company",
         default=lambda self: self.env.company,
     )
     condition_select = fields.Selection(
@@ -196,7 +195,7 @@ class HrSalaryRule(models.Model):
         require = (
             self.env["ir.config_parameter"]
             .sudo()
-            .get_param("payroll.require_code_and_category")
+            .get_bool("payroll.require_code_and_category")
         )
         self.require_code_and_category = require
         return require

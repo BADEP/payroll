@@ -7,7 +7,7 @@ from odoo import fields, models
 
 class HrPayslipRun(models.Model):
     _name = "hr.payslip.run"
-    _inherit = ["mail.thread", "mail.activity.mixin"]
+    _inherit = ["mail.thread", "mail.activity.mixin"]  # noqa: RUF012
     _description = "Payslip Batches"
     _order = "id desc"
 
@@ -29,7 +29,6 @@ class HrPayslipRun(models.Model):
     )
     company_id = fields.Many2one(
         "res.company",
-        string="Company",
         required=True,
         copy=False,
         default=lambda self: self.env.company,

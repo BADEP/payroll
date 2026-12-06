@@ -12,12 +12,12 @@ class HrSalaryRuleCategory(models.Model):
     code = fields.Char()
     parent_id = fields.Many2one(
         "hr.salary.rule.category",
-        string="Parent",
         help="Linking a salary category to its parent is used only for the "
         "reporting purpose.",
     )
     children_ids = fields.One2many(
-        "hr.salary.rule.category", "parent_id", string="Children"
+        "hr.salary.rule.category",
+        "parent_id",
     )
     salary_rules_ids = fields.One2many(
         "hr.salary.rule", "category_id", string="Salary Rule Categories"
@@ -25,7 +25,6 @@ class HrSalaryRuleCategory(models.Model):
     note = fields.Text(string="Description")
     company_id = fields.Many2one(
         "res.company",
-        string="Company",
         default=lambda self: self.env.company,
     )
     require_code = fields.Boolean(
@@ -38,7 +37,7 @@ class HrSalaryRuleCategory(models.Model):
         require = (
             self.env["ir.config_parameter"]
             .sudo()
-            .get_param("payroll.require_code_and_category")
+            .get_bool("payroll.require_code_and_category")
         )
         self.require_code = require
         return require

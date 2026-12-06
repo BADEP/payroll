@@ -1,9 +1,8 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html).
 
-from datetime import datetime
-
 from dateutil import relativedelta
 
+from odoo import fields
 from odoo.exceptions import ValidationError
 from odoo.tests import common
 
@@ -12,7 +11,7 @@ class TestHrPayrollCancel(common.TransactionCase):
     def setUp(self):
         super().setUp()
         # Set system parameter
-        self.env["ir.config_parameter"].sudo().set_param(
+        self.env["ir.config_parameter"].sudo().set_bool(
             "payroll.allow_cancel_payslips", True
         )
         self.payslip_action_id = self.ref("payroll.hr_payslip_menu")
@@ -25,7 +24,7 @@ class TestHrPayrollCancel(common.TransactionCase):
         # Update the default version created on employee to avoid duplicate date_version
         self.hr_employee_anita.version_id.write(
             {
-                "contract_date_start": datetime.now().date(),
+                "contract_date_start": fields.Datetime.now().date(),
                 "name": "Contract for Anita",
                 "wage": 3000.0,
                 "struct_id": structure.id,
@@ -52,8 +51,8 @@ class TestHrPayrollCancel(common.TransactionCase):
         self.assertEqual(hr_payslip.state, "cancel")
 
     def _create_payslip(self):
-        date_from = datetime.now()
-        date_to = datetime.now() + relativedelta.relativedelta(
+        date_from = fields.Datetime.now()
+        date_to = fields.Datetime.now() + relativedelta.relativedelta(
             months=+2, day=1, days=-1
         )
         res = self.hr_payslip.get_payslip_vals(

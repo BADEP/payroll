@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from odoo.fields import Date
 from odoo.tests import Form
-from odoo.tools import test_reports
+from odoo.tests import reports as test_reports
 
 from .common import TestPayslipBase
 
@@ -144,14 +144,14 @@ class TestPayslipFlow(TestPayslipBase):
         )
 
         # I print the payslip report
-        data, data_format = self.env.ref(
+        _data, _data_format = self.env.ref(
             "payroll.action_report_payslip"
         )._render_qweb_pdf(
             self.env.ref("payroll.action_report_payslip"), res_ids=richard_payslip.ids
         )
 
         # I print the payslip details report
-        data, data_format = self.env.ref(
+        _data, _data_format = self.env.ref(
             "payroll.payslip_details_report"
         )._render_qweb_pdf(
             self.env.ref("payroll.payslip_details_report"), res_ids=richard_payslip.ids

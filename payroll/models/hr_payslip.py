@@ -2,11 +2,11 @@
 
 import logging
 import math
-from datetime import date, datetime, time
+from datetime import UTC, datetime, time
+from zoneinfo import ZoneInfo
 
 import babel
 from dateutil.relativedelta import relativedelta
-from pytz import timezone
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
@@ -24,7 +24,7 @@ _logger = logging.getLogger(__name__)
 
 class HrPayslip(models.Model):
     _name = "hr.payslip"
-    _inherit = ["mail.thread", "mail.activity.mixin"]
+    _inherit = ["mail.thread", "mail.activity.mixin"]  # noqa: RUF012
     _description = "Payslip"
     _order = "id desc"
 
@@ -46,21 +46,20 @@ class HrPayslip(models.Model):
     )
     employee_id = fields.Many2one(
         "hr.employee",
-        string="Employee",
         required=True,
         readonly=True,
     )
     date_from = fields.Date(
         readonly=True,
         required=True,
-        default=lambda self: fields.Date.to_string(date.today().replace(day=1)),
+        default=lambda self: fields.Date.to_string(fields.Date.today().replace(day=1)),
         tracking=True,
     )
     date_to = fields.Date(
         readonly=True,
         required=True,
         default=lambda self: fields.Date.to_string(
-            (datetime.now() + relativedelta(months=+1, day=1, days=-1)).date()
+            (fields.Datetime.now() + relativedelta(months=+1, day=1, days=-1)).date()
         ),
         tracking=True,
     )
@@ -90,7 +89,6 @@ class HrPayslip(models.Model):
     )
     company_id = fields.Many2one(
         "res.company",
-        string="Company",
         readonly=True,
         copy=False,
         default=lambda self: self.env.company,
@@ -120,7 +118,6 @@ class HrPayslip(models.Model):
     )
     contract_id = fields.Many2one(
         "hr.version",
-        string="Contract",
         readonly=True,
         tracking=True,
     )
@@ -162,14 +159,14 @@ class HrPayslip(models.Model):
         self.allow_cancel_payslips = (
             self.env["ir.config_parameter"]
             .sudo()
-            .get_param("payroll.allow_cancel_payslips")
+            .get_bool("payroll.allow_cancel_payslips")
         )
 
     def _compute_prevent_compute_on_confirm(self):
         self.prevent_compute_on_confirm = (
             self.env["ir.config_parameter"]
             .sudo()
-            .get_param("payroll.prevent_compute_on_confirm")
+            .get_bool("payroll.prevent_compute_on_confirm")
         )
 
     @api.depends("line_ids", "hide_child_lines", "hide_invisible_lines")
@@ -327,6 +324,29 @@ class HrPayslip(models.Model):
             res.append(attendances)
         return res
 
+    def _list_leaves(self, employee, from_datetime, to_datetime, calendar):
+        """Return a list of tuples (day, hours, resource.calendar.leaves)
+        for each leave of the employee in the calendar
+        (resource.mixin.list_leaves was removed in 20.0)."""
+        # naive datetimes are made explicit in UTC
+        if not from_datetime.tzinfo:
+            from_datetime = from_datetime.replace(tzinfo=UTC)
+        if not to_datetime.tzinfo:
+            to_datetime = to_datetime.replace(tzinfo=UTC)
+        resource = employee.resource_id
+        resources_per_tz = resource._get_resources_per_tz()
+        attendances = calendar._attendance_intervals_batch(
+            from_datetime, to_datetime, resources_per_tz
+        )[resource.id]
+        leaves = calendar._leave_intervals_batch(
+            from_datetime, to_datetime, resources_per_tz
+        )[resource.id]
+        result = []
+        for start, stop, leave in leaves & attendances:
+            hours = (stop - start).total_seconds() / 3600
+            result.append((start.date(), hours, leave))
+        return result
+
     def _compute_leave_days(self, contract, day_from, day_to):
         """
         Leave days computation
@@ -334,28 +354,28 @@ class HrPayslip(models.Model):
         of the payslip. One record per leave type.
         """
         leaves_positive = (
-            self.env["ir.config_parameter"].sudo().get_param("payroll.leaves_positive")
+            self.env["ir.config_parameter"].sudo().get_bool("payroll.leaves_positive")
         )
         leaves = {}
         calendar = contract.resource_calendar_id
-        tz = timezone(calendar.tz or contract.employee_id.tz or "UTC")
-        day_leave_intervals = contract.employee_id.list_leaves(
-            day_from, day_to, calendar=contract.resource_calendar_id
+        tz = ZoneInfo(contract.employee_id.tz or "UTC")
+        day_leave_intervals = self._list_leaves(
+            contract.employee_id, day_from, day_to, calendar
         )
         for day, hours, leave in day_leave_intervals:
             holiday = leave[:1].holiday_id
             current_leave_struct = leaves.setdefault(
-                holiday.holiday_status_id,
+                holiday.work_entry_type_id,
                 {
-                    "name": holiday.holiday_status_id.name
+                    "name": holiday.work_entry_type_id.name
                     or self.env._("Global Leaves"),
                     "sequence": getattr(
-                        getattr(holiday.holiday_status_id, "work_entry_type_id", None),
+                        getattr(holiday.work_entry_type_id, "work_entry_type_id", None),
                         "sequence",
                         5,
                     ),
                     "code": getattr(
-                        getattr(holiday.holiday_status_id, "work_entry_type_id", None),
+                        getattr(holiday.work_entry_type_id, "work_entry_type_id", None),
                         "code",
                         "GLOBAL",
                     ),
@@ -369,8 +389,8 @@ class HrPayslip(models.Model):
             else:
                 current_leave_struct["number_of_hours"] -= hours
             work_hours = calendar.get_work_hours_count(
-                tz.localize(datetime.combine(day, time.min)),
-                tz.localize(datetime.combine(day, time.max)),
+                datetime.combine(day, time.min, tzinfo=tz),
+                datetime.combine(day, time.max, tzinfo=tz),
                 compute_leaves=False,
             )
             if work_hours:
