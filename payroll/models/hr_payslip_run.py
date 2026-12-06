@@ -44,8 +44,10 @@ class HrPayslipRun(models.Model):
         string="Date To",
         required=True,
         readonly=True,
-        default=lambda self: fields.Date.today().replace(day=1)
-        + relativedelta(months=+1, day=1, days=-1),
+        default=lambda self: (
+            fields.Date.today().replace(day=1)
+            + relativedelta(months=+1, day=1, days=-1)
+        ),
     )
     credit_note = fields.Boolean(
         readonly=True,

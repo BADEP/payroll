@@ -55,10 +55,11 @@ class HrPayslipLine(models.Model):
         for line in self:
             if line.parent_rule_id:
                 parent_line = line.slip_id.line_ids.filtered(
-                    lambda record, line=line: record.salary_rule_id
-                    == line.parent_rule_id
-                    and record.contract_id == line.contract_id
-                    and record.slip_id == line.slip_id
+                    lambda record, line=line: (
+                        record.salary_rule_id == line.parent_rule_id
+                        and record.contract_id == line.contract_id
+                        and record.slip_id == line.slip_id
+                    )
                 )
                 if parent_line and len(parent_line) > 1:
                     msg = self.env._(

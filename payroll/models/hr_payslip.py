@@ -318,8 +318,7 @@ class HrPayslip(models.Model):
                 employee_id=self.employee_id.id, exclude_public_holidays=True
             )
             # only use payslip day_from if it's greather than contract start date
-            if day_from < day_contract_start:
-                day_from = day_contract_start
+            day_from = max(day_from, day_contract_start)
             # == compute leave days == #
             leaves = self._compute_leave_days(contract, day_from, day_to)
             res.extend(leaves)
@@ -796,7 +795,6 @@ class HrPayslip(models.Model):
         if not self.contract_id:
             self.struct_id = False
         self.with_context(contract=True).onchange_employee()
-        return
 
     def get_salary_line_total(self, code):
         self.ensure_one()

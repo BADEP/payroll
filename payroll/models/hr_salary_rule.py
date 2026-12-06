@@ -85,7 +85,7 @@ class HrSalaryRule(models.Model):
 
 # Example:
 #-------------------------------
-# result = worked_days.WORK0 and worked_days.WORK0.number_of_days > 0""",  # noqa: E501
+# result = worked_days.WORK0 and worked_days.WORK0.number_of_days > 0""",
         help="Applied this rule for calculation if condition is true. You can "
         "specify condition like basic > 1000.",
     )
@@ -140,7 +140,7 @@ class HrSalaryRule(models.Model):
 
 # Example:
 #-------------------------------
-# result = contract.wage * 0.10""",  # noqa: E501
+# result = contract.wage * 0.10""",
     )
     amount_percentage_base = fields.Char(
         string="Percentage based on", help="result will be affected to a variable"
